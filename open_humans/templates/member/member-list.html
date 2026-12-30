@@ -8,6 +8,12 @@
 
 {% block head_title %}Members{% endblock %}
 
+{% block extra_js %}
+  {% if 'page' in view.kwargs %}
+    <script src="{% static 'js/member-list.js' %}"></script>
+  {% endif %}
+{% endblock %}
+
 {% block extra_css %}
   <link rel="stylesheet" type="text/css"
     href="{% static 'vendor/select2.min.css' %}">

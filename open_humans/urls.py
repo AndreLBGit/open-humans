@@ -218,6 +218,9 @@ urlpatterns = [
     ),
     # Public/shared views of member accounts
     path("members/", member_views.MemberListView.as_view(), name="member-list"),
+    path(
+        "members/search/", member_views.MemberSearchView.as_view(), name="member-search"
+    ),
     re_path(
         r"^members/page/(?P<page>\d+)/$",
         member_views.MemberListView.as_view(),

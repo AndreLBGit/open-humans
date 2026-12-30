@@ -30,31 +30,13 @@ function updateQueryStringParam(key, value) {
 $(function () {
   $('#member-search').select2({
     ajax: {
-      url: '/api/public-data/members/',
+      url: '/members/search/',
       data: function (params) {
         return {
           search: params.term,
+          filter: $('#source-search').val(),
           page: params.page
         };
-      },
-      processResults: function (data) {
-        var results = data.results.map(function (member) {
-          var text;
-
-          if (member.name) {
-            text = member.name + ' (' + member.username + ')';
-          } else {
-            text = member.username;
-          }
-
-          return {
-            id: member.id,
-            text: text,
-            url: member.url
-          };
-        });
-
-        return {results: results};
       },
       delay: 250
     },

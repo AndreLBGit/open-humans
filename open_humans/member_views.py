@@ -7,7 +7,7 @@ from django.apps import apps
 from django.contrib import messages as django_messages
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Exists, OuterRef, Q
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.urls import reverse, reverse_lazy
 from django.utils.safestring import mark_safe
 from django.views.generic.base import RedirectView, TemplateView, View
@@ -106,7 +106,12 @@ class MemberListView(ListView):
 
         if self.request.GET.get("filter"):
             filter_name = self.request.GET.get("filter")
-            project = id_label_to_project(filter_name)
+            try:
+                project = id_label_to_project(filter_name)
+            except DataRequestProject.DoesNotExist:
+                return queryset.none()
+            if not project or not project.approved or not project.active:
+                return queryset.none()
             project_members = Q(datarequestprojectmember__project=project)
             queryset = queryset.filter(
                 project_members & authorized_members & visible_members & not_revoked
@@ -129,6 +134,32 @@ class MemberListView(ListView):
         context.update({"projects": projects, "filter": self.request.GET.get("filter")})
 
         return context
+
+
+class MemberSearchView(MemberListView):
+    """Return Select2 results using the directory's visibility and activity filters."""
+
+    def get(self, request, *args, **kwargs):
+        term = request.GET.get("search", "").strip()
+        matches = (
+            self.get_queryset()
+            .filter(Q(name__icontains=term) | Q(user__username__icontains=term))
+            .order_by("user__username")
+        )
+        _, page, members, _ = self.paginate_queryset(matches, self.paginate_by)
+        results = []
+        for member in members:
+            username = member.user.username
+            results.append(
+                {
+                    "id": username,
+                    "text": f"{member.name} ({username})" if member.name else username,
+                    "url": reverse("member-detail", kwargs={"slug": username}),
+                }
+            )
+        return JsonResponse(
+            {"results": results, "pagination": {"more": page.has_next()}}
+        )
 
 
 class MemberDashboardView(PrivateMixin, DetailView):

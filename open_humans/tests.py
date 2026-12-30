@@ -524,6 +524,29 @@ class MemberDirectoryTests(TestCase):
         self.assertNotContains(response, 'href="/member/no_projects"')
         self.assertNotContains(response, 'href="/member/chickens"')
 
+    def test_search_only_accepts_projects_in_the_filter_menu(self):
+        url = reverse("member-search")
+        project = DataRequestProject.objects.get(pk=2)
+        project.active = False
+        project.save()
+        for label in (project.id_label, "direct-sharing-99999", "unknown"):
+            with self.subTest(label=label):
+                response = self.client.get(url, {"filter": label})
+                self.assertEqual(response.json()["results"], [])
+
+    def test_search_respects_directory_visibility(self):
+        url = reverse("member-search")
+        response = self.client.get(url, {"search": "BACON"})
+        self.assertEqual(response.json()["results"][0]["url"], "/member/bacon/")
+        self.assertFalse(response.json()["pagination"]["more"])
+
+        DataRequestProject.objects.filter(pk=2).update(approved=False)
+        self.assertEqual(self.client.get(url, {"search": "bacon"}).json()["results"], [])
+
+    def test_paginated_directory_loads_search_once(self):
+        response = self.client.get("/members/page/1/")
+        self.assertContains(response, "js/member-list.js", count=1)
+
     def test_membership_in_unapproved_project_is_not_enough(self):
         DataRequestProject.objects.filter(pk=2).update(approved=False)
 
