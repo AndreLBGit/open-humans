@@ -1,32 +1,5 @@
 'use strict';
 
-function updateQueryStringParam(key, value) {
-  var baseUrl = [
-    location.protocol,
-    '//',
-    location.host,
-    location.pathname
-  ].join('');
-
-  var urlQueryString = document.location.search;
-  var newParam = key + '=' + value;
-  var params = '?' + newParam;
-
-  // If the "search" string exists, then build params from it
-  if (urlQueryString) {
-    var keyRegex = new RegExp('([\?&])' + key + '[^&]*');
-
-    // If param exists already, update it
-    if (urlQueryString.match(keyRegex) !== null) {
-      params = urlQueryString.replace(keyRegex, '$1' + newParam);
-    } else { // Otherwise, add it to end of query string
-      params = urlQueryString + '&' + newParam;
-    }
-  }
-
-  window.location.href = baseUrl + params;
-}
-
 $(function () {
   $('#member-search').select2({
     ajax: {
@@ -53,14 +26,26 @@ $(function () {
     allowClear: true
   });
 
+  function applyFilter(value) {
+    var url = new URL($sourceSearch.attr('data-list-url'), window.location.href);
+    url.search = window.location.search;
+    url.searchParams.delete('page');
+    if (value) {
+      url.searchParams.set('filter', value);
+    } else {
+      url.searchParams.delete('filter');
+    }
+    window.location.href = url.href;
+  }
+
   $sourceSearch.on('select2:select', function () {
-    updateQueryStringParam('filter', $('#source-search').val());
+    applyFilter($sourceSearch.val());
   });
 
   $sourceSearch.on('select2:unselecting', function (e) {
     // prevent the select2 dropdown from popping up
     e.preventDefault();
 
-    updateQueryStringParam('filter', '');
+    applyFilter('');
   });
 });

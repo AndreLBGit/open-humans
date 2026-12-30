@@ -44,7 +44,8 @@
   </div>
 
   <div class="col-md-6 col-sm-6">
-    <select class="form-control input-lg select2-single" id="source-search">
+    <select class="form-control input-lg select2-single" id="source-search"
+      data-list-url="{% url 'member-list' %}">
       <option></option>
 
       {% for project in projects %}
